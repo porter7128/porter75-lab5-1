@@ -2,7 +2,7 @@ pipeline {
     agent any
 
     environment {
-        IMAGE_NAME = "your-registry-user/lab5-1-app"
+        IMAGE_NAME = "porter75/lab5-1-app"
         IMAGE_TAG  = "${BUILD_NUMBER}"
     }
 
@@ -19,27 +19,37 @@ pipeline {
 
         stage('Docker Build') {
             steps {
-                sh '''
-                    docker build -t ${IMAGE_NAME}:${IMAGE_TAG} -t ${IMAGE_NAME}:latest .
-                '''
+                withCredentials([usernamePassword(credentialsId: 'dockerhub-creds', usernameVariable: 'REG_USER', passwordVariable: 'REG_PASS')]) {
+                    sh '''
+                        docker build -t ${IMAGE_NAME}:${IMAGE_TAG} -t ${IMAGE_NAME}:latest .
+                        echo "$REG_PASS" | docker login -u "$REG_USER" --password-stdin
+                        docker push ${IMAGE_NAME}:${IMAGE_TAG}
+                        docker push ${IMAGE_NAME}:latest
+                    '''
+                }
             }
         }
 
         stage('Deploy to Rancher') {
             steps {
-                sh '''
-                    echo "Deploying ${IMAGE_NAME}:${IMAGE_TAG} to Rancher..."
-                '''
+                withCredentials([file(credentialsId: 'rancher-kubeconfig', variable: 'KUBECONFIG')]) {
+                    sh '''
+                        kubectl set image deployment/lab5-1-app \
+                            lab5-1-app=${IMAGE_NAME}:${IMAGE_TAG} \
+                            -n default
+                        kubectl rollout status deployment/lab5-1-app -n default --timeout=120s
+                    '''
+                }
             }
         }
     }
 
     post {
         success {
-            echo "Pipeline succeeded."
+            echo "Deployed ${IMAGE_NAME}:${IMAGE_TAG} to porter75-fl26."
         }
         failure {
-            echo "Pipeline failed."
+            echo "Pipeline failed. Inspect console output for details."
         }
     }
 }
