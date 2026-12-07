@@ -2,9 +2,12 @@ pipeline {
     agent any
 
     environment {
-        IMAGE_NAME = "porter75/lab5-1-app"
-        IMAGE_TAG  = "${BUILD_NUMBER}"
-    }
+        DOCKER_CREDENTIALS_ID = 'roseaw-dockerhub'
+        DOCKER_IMAGE          = 'cithit/porter75'
+        IMAGE_TAG             = "lab5-1-build-${BUILD_NUMBER}"
+        GITHUB_URL            = 'https://github.com/porter7128/porter75-lab5-1'
+        KUBECONFIG            = credentials('porter75-225')
+}
 
     stages {
         stage('Static Code Testing') {
@@ -17,14 +20,13 @@ pipeline {
             }
         }
 
-        stage('Docker Build') {
+stage('Docker Build') {
             steps {
-                withCredentials([usernamePassword(credentialsId: 'dockerhub-creds', usernameVariable: 'REG_USER', passwordVariable: 'REG_PASS')]) {
+                withCredentials([usernamePassword(credentialsId: "${DOCKER_CREDENTIALS_ID}", usernameVariable: 'REG_USER', passwordVariable: 'REG_PASS')]) {
                     sh '''
-                        docker build -t ${IMAGE_NAME}:${IMAGE_TAG} -t ${IMAGE_NAME}:latest .
+                        docker build -t ${DOCKER_IMAGE}:${IMAGE_TAG} .
                         echo "$REG_PASS" | docker login -u "$REG_USER" --password-stdin
-                        docker push ${IMAGE_NAME}:${IMAGE_TAG}
-                        docker push ${IMAGE_NAME}:latest
+                        docker push ${DOCKER_IMAGE}:${IMAGE_TAG}
                     '''
                 }
             }
@@ -32,17 +34,16 @@ pipeline {
 
         stage('Deploy to Rancher') {
             steps {
-                withCredentials([file(credentialsId: 'porter75', variable: 'KUBECONFIG')]) {
-                    sh '''
-                        kubectl set image deployment/lab5-1-app \
-                            lab5-1-app=${IMAGE_NAME}:${IMAGE_TAG} \
-                            -n default
-                        kubectl rollout status deployment/lab5-1-app -n default --timeout=120s
-                    '''
-                }
+                sh '''
+                    kubectl set image deployment/lab5-1-app \
+                        lab5-1-app=${DOCKER_IMAGE}:${IMAGE_TAG} \
+                        -n default
+                    kubectl rollout status deployment/lab5-1-app -n default --timeout=120s
+                '''
             }
         }
     }
+
 
     post {
         success {
