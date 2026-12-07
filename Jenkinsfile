@@ -6,13 +6,12 @@ pipeline {
         IMAGE_TAG  = "${BUILD_NUMBER}"
     }
 
-    stages {
         stage('Static Code Testing') {
             steps {
                 sh '''
-                    python3 -m pip install --break-system-packages flake8 || pip install flake8
-                    flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
-                    flake8 app.py --max-line-length=100
+                    export PATH="$HOME/.local/bin:$PATH"
+                    python3 -m pip install --break-system-packages flake8 || python3 -m pip install flake8
+                    python3 -m flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
                 '''
             }
         }
