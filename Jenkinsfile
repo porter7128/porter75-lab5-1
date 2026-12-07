@@ -77,12 +77,12 @@ EOF
     }
 
 
-    post {
-        success {
-            echo "Deployed ${IMAGE_NAME}:${IMAGE_TAG} to porter75-fl26."
-        }
-        failure {
-            echo "Pipeline failed. Inspect console output for details."
-        }
+post {
+    success {
+        echo "Deployed ${DOCKER_IMAGE}:${IMAGE_TAG} to Rancher."
     }
+    failure {
+        echo "Pipeline failed. Inspect console output for details."
+    }
+}
 }
