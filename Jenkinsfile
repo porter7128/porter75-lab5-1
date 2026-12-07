@@ -34,10 +34,42 @@ stage('Docker Build') {
 
         stage('Deploy to Rancher') {
             steps {
-                sh '''
-                    kubectl set image deployment/lab5-1-app \
-                        lab5-1-app=${DOCKER_IMAGE}:${IMAGE_TAG} \
-                        -n default
+sh '''
+                    cat <<EOF | kubectl apply -n default -f -
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lab5-1-app
+  namespace: default
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: lab5-1-app
+  template:
+    metadata:
+      labels:
+        app: lab5-1-app
+    spec:
+      containers:
+        - name: lab5-1-app
+          image: ${DOCKER_IMAGE}:${IMAGE_TAG}
+          ports:
+            - containerPort: 5000
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: lab5-1-app
+  namespace: default
+spec:
+  selector:
+    app: lab5-1-app
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 5000
+EOF
                     kubectl rollout status deployment/lab5-1-app -n default --timeout=120s
                 '''
             }
