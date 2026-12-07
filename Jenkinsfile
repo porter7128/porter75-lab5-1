@@ -32,7 +32,7 @@ pipeline {
 
         stage('Deploy to Rancher') {
             steps {
-                withCredentials([file(credentialsId: 'porter75-225', variable: 'KUBECONFIG')]) {
+                withCredentials([file(credentialsId: 'porter75', variable: 'KUBECONFIG')]) {
                     sh '''
                         kubectl set image deployment/lab5-1-app \
                             lab5-1-app=${IMAGE_NAME}:${IMAGE_TAG} \
