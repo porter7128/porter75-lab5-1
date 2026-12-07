@@ -48,4 +48,3 @@ pipeline {
             echo "Pipeline failed. Inspect console output for the failing stage."
         }
     }
-}
